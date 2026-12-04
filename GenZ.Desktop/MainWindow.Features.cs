@@ -33,7 +33,7 @@ namespace GenZ
             ListAnim.Attach(SongList);
             foreach (var rb in NavPanel.Children.OfType<RadioButton>()) Bounce.Press(rb);
             UpdateVolumeBox();
-            if (Settings.Current.LyricsOpen) { NpLyrics.Visibility = Visibility.Visible; NpLyricsBtn.Foreground = (Brush)FindResource("AccentBrush"); }
+            if (Settings.Current.LyricsOpen) { NpLyrics.Visibility = Visibility.Visible; NpLyricsBtn.Foreground = (Brush)FindResource("AccentBrush"); Glow(NpLyricsBtn, true); }
         }
 
         // ================================================================ toast
@@ -57,6 +57,70 @@ namespace GenZ
                 };
             }
             toastTimer.Stop(); toastTimer.Start();
+        }
+
+        Border savedCard;
+
+        /// <summary>
+        /// A polished confirmation card (cover · title · what happened · a tick that draws itself) that rises from the
+        /// bottom and leaves by itself – the same as GEN-Z for Android.
+        /// </summary>
+        async void ShowSaved(string title, string detail, Song song = null)
+        {
+            var host = Toast.Parent as Grid;
+            if (host == null) { ShowToast(title); return; }
+            if (savedCard != null) host.Children.Remove(savedCard);
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            var card = new Border
+            {
+                CornerRadius = new CornerRadius(20), Padding = new Thickness(10, 10, 16, 10), Margin = new Thickness(0, 0, 0, 22),
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, MinWidth = 320, MaxWidth = 520,
+                Background = new SolidColorBrush(Color.FromArgb(0xF2, 0x20, 0x20, 0x24)), BorderThickness = new Thickness(1), Child = row,
+                Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 22, ShadowDepth = 4, Opacity = 0.45 },
+            };
+            card.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
+            Grid.SetRow(card, Grid.GetRow(Toast));
+            if (song != null)
+            {
+                var art = new Border { Width = 48, Height = 48, CornerRadius = new CornerRadius(12), Margin = new Thickness(0, 0, 12, 0) };
+                art.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+                row.Children.Add(art);
+                try { var img = await Covers.LoadAsync(song, 96); if (img != null) art.Background = Covers.Brush(img); } catch { }
+            }
+            var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center, MaxWidth = 360 };
+            texts.Children.Add(new TextBlock { Text = title, FontSize = 14.5, FontWeight = FontWeights.Bold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis });
+            texts.Children.Add(new TextBlock { Text = detail, FontSize = 12, Foreground = new SolidColorBrush(Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF)), TextWrapping = TextWrapping.Wrap });
+            row.Children.Add(texts);
+            // the tick: an accent circle that grows, then a white check drawn stroke by stroke
+            var tickBox = new Grid { Width = 32, Height = 32, Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            var circle = new System.Windows.Shapes.Ellipse { RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = new ScaleTransform(0.6, 0.6) };
+            circle.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "AccentBrush");
+            var check = new System.Windows.Shapes.Path
+            {
+                Data = Geometry.Parse("M 9,16.5 L 14,21.5 L 23.5,11.5"), Stroke = Brushes.White, StrokeThickness = 3.2,
+                StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round,
+                StrokeDashArray = new DoubleCollection { 10, 10 }, StrokeDashOffset = 10,
+            };
+            tickBox.Children.Add(circle); tickBox.Children.Add(check);
+            row.Children.Add(tickBox);
+            host.Children.Add(card);
+            savedCard = card;
+            var tt = new TranslateTransform(0, 40); card.RenderTransform = tt; card.Opacity = 0;
+            tt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(40, 0, Settings.Ms(380)) { EasingFunction = new BackEase { Amplitude = 0.45, EasingMode = EasingMode.EaseOut } });
+            card.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
+            var grow = new DoubleAnimation(0.6, 1, Settings.Ms(260)) { BeginTime = TimeSpan.FromMilliseconds(260), EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut } };
+            ((ScaleTransform)circle.RenderTransform).BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+            ((ScaleTransform)circle.RenderTransform).BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+            check.BeginAnimation(System.Windows.Shapes.Shape.StrokeDashOffsetProperty, new DoubleAnimation(10, 0, Settings.Ms(380)) { BeginTime = TimeSpan.FromMilliseconds(420) });
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2800) };
+            timer.Tick += (s, e) =>
+            {
+                timer.Stop();
+                var a = new DoubleAnimation(0, TimeSpan.FromMilliseconds(260));
+                a.Completed += (o, x) => host.Children.Remove(card);
+                card.BeginAnimation(OpacityProperty, a);
+            };
+            timer.Start();
         }
 
         static string Songs(int n) => n + (n == 1 ? " song" : " songs");
@@ -391,7 +455,7 @@ namespace GenZ
                 Library.Refresh();
                 if (s == shownSong) ShowSong(s);
                 if (s == Player.Current) LoadLyrics(s);
-                ShowToast("Saved tags for “" + s.Title + "”");
+                ShowSaved("Saved · " + s.Title, "Details and cover written into the song – every app sees them", s);
             }
         }
 
@@ -622,11 +686,30 @@ namespace GenZ
             Controls.Fx.Pop(SleepBtn);
         }
 
+        /// <summary>A tool that is on (lyrics shown, sleep timer running) glows softly in the theme's accent and breathes.</summary>
+        void Glow(Control b, bool on)
+        {
+            if (b == null) return;
+            if (on)
+            {
+                if (b.Effect is System.Windows.Media.Effects.DropShadowEffect) return;
+                var accent = (FindResource("AccentBrush") as SolidColorBrush)?.Color ?? Colors.White;
+                var fx = new System.Windows.Media.Effects.DropShadowEffect { Color = accent, ShadowDepth = 0, BlurRadius = 18, Opacity = 0.95 };
+                b.Effect = fx;
+                if (!Settings.Current.ReduceMotion)
+                    fx.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty,
+                        new DoubleAnimation(0.95, 0.45, TimeSpan.FromMilliseconds(1400)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
+                Controls.Fx.Pop(b);
+            }
+            else b.Effect = null;
+        }
+
         void UpdateSleepChip()
         {
             bool on = sleepAt != null || Player.StopAfterCurrent;
             SleepChip.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             SleepBtn.Opacity = on ? 1 : 0.85;
+            Glow(SleepBtn, on);
             if (Player.StopAfterCurrent) SleepText.Text = "End of song";
         }
 
@@ -781,6 +864,7 @@ namespace GenZ
             Settings.Current.LyricsOpen = open;
             NpLyricsBtn.Foreground = open ? (Brush)FindResource("AccentBrush") : (Brush)FindResource("NpTextBrush");
             Controls.Fx.Pop(NpLyricsBtn);
+            Glow(NpLyricsBtn, open);
             if (open)
             {
                 NpLyrics.Visibility = Visibility.Visible;

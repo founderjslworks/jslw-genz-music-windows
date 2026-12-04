@@ -18,6 +18,8 @@ namespace GenZ.Core
         public int Year { get; set; }
         public int Track { get; set; }
         public long DurationMs { get; set; }
+        /// <summary>How the tags were read (1 = with YouTube description details, 1.7.0); older cache entries are read again.</summary>
+        public int ReadVersion { get; set; }
         public int Bitrate { get; set; }
         public int SampleRate { get; set; }
         public int Bits { get; set; }
@@ -118,11 +120,20 @@ namespace GenZ.Core
 
         static readonly System.Text.RegularExpressions.Regex CallRx = new System.Text.RegularExpressions.Regex(
             @"(^|\\)(call[ _-]?rec[a-z]*|call ?recordings?|call|calls|phonerecord[a-z]*)(\\|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        // "WhatsApp Audio" holds songs and audio files people send you; "WhatsApp Voice Notes" holds voice messages
         static readonly System.Text.RegularExpressions.Regex WaRx = new System.Text.RegularExpressions.Regex(
-            @"\\whatsapp( business)? (audio|voice notes)(\\|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            @"\\whatsapp( business)? audio(\\|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        static readonly System.Text.RegularExpressions.Regex VoiceRx = new System.Text.RegularExpressions.Regex(
+            @"\\whatsapp( business)? voice notes(\\|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
         public static bool IsCallRecordings(string dir) => CallRx.IsMatch(dir ?? "");
         public static bool IsWhatsAppAudio(string dir) => WaRx.IsMatch(dir ?? "");
+        public static bool IsVoiceNotes(string dir) => VoiceRx.IsMatch(dir ?? "");
+
+        /// <summary>What the last scan found and why some files aren't shown (Settings › Library check).</summary>
+        public class Report { public int Found, Short, Calls, WhatsApp, VoiceNotes, Mine, Shown; }
+        public static Report LastReport { get; private set; }
+        static int lastShort;
 
         /// <summary>Call recordings and WhatsApp Audio stay out of the library by default, plus any folder the user hid.</summary>
         static bool Visible(Song s)
@@ -131,6 +142,7 @@ namespace GenZ.Core
             var dir = System.IO.Path.GetDirectoryName(s.Path) ?? "";
             if (c.HideCallRecordings && IsCallRecordings(dir)) return false;
             if (c.HideWhatsAppAudio && IsWhatsAppAudio(dir)) return false;
+            if (c.HideVoiceNotes && IsVoiceNotes(dir)) return false;
             if (c.HiddenFolders != null)
                 foreach (var h in c.HiddenFolders)
                     if (dir.Equals(h, StringComparison.OrdinalIgnoreCase) || dir.StartsWith(h.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) return false;
@@ -153,6 +165,16 @@ namespace GenZ.Core
         {
             all = songs;
             Songs = songs.Where(Visible).OrderBy(s => s.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
+            var c = Settings.Current;
+            string D(Song x) => System.IO.Path.GetDirectoryName(x.Path) ?? "";
+            LastReport = new Report
+            {
+                Found = songs.Count + lastShort, Short = lastShort, Shown = Songs.Count,
+                Calls = c.HideCallRecordings ? songs.Count(x => IsCallRecordings(D(x))) : 0,
+                WhatsApp = c.HideWhatsAppAudio ? songs.Count(x => IsWhatsAppAudio(D(x))) : 0,
+                VoiceNotes = c.HideVoiceNotes ? songs.Count(x => IsVoiceNotes(D(x))) : 0,
+            };
+            LastReport.Mine = Math.Max(0, songs.Count - Songs.Count - LastReport.Calls - LastReport.WhatsApp - LastReport.VoiceNotes);
             Albums = Songs.GroupBy(s => s.AlbumKey).Select(g =>
             {
                 var f = g.First();
@@ -214,6 +236,7 @@ namespace GenZ.Core
             return Task.Run(() =>
             {
                 var result = new List<Song>();
+                int shortClips = 0;
                 foreach (var folder in folders)
                 {
                     if (!Directory.Exists(folder)) continue;
@@ -223,11 +246,12 @@ namespace GenZ.Core
                         if (Array.IndexOf(Extensions, ext) < 0) continue;
                         long mod;
                         try { mod = File.GetLastWriteTimeUtc(f).Ticks; } catch { continue; }
-                        if (cached.TryGetValue(f, out var old) && old.Modified == mod) { result.Add(old); continue; }
+                        if (cached.TryGetValue(f, out var old) && old.Modified == mod && old.ReadVersion >= 1) { result.Add(old); continue; }
                         var s = Read(f); s.Modified = mod;
-                        if (s.DurationMs >= 15000 || s.DurationMs == 0) result.Add(s);
+                        if (s.DurationMs >= 15000 || s.DurationMs == 0) result.Add(s); else shortClips++;
                     }
                 }
+                lastShort = shortClips;
                 return result.GroupBy(s => s.Path, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
             }).ContinueWith(t =>
             {
@@ -256,7 +280,7 @@ namespace GenZ.Core
 
         public static Song Read(string path)
         {
-            var s = new Song { Path = path, Title = System.IO.Path.GetFileNameWithoutExtension(path), Artist = "Unknown artist", Album = "" };
+            var s = new Song { Path = path, Title = System.IO.Path.GetFileNameWithoutExtension(path), Artist = "Unknown artist", Album = "", ReadVersion = 1 };
             try
             {
                 using (var f = TagLib.File.Create(path))
@@ -270,6 +294,15 @@ namespace GenZ.Core
                     s.Genre = t.FirstGenre;
                     s.Year = (int)t.Year;
                     s.Track = (int)t.Track;
+                    // YouTube / YouTube Music downloads: fill what the tags miss from the saved description
+                    var d = YtDescription.Parse(YtDescription.Of(f));
+                    if (d != null)
+                    {
+                        if (string.IsNullOrWhiteSpace(t.Title) && d.Title != null) s.Title = d.Title;
+                        if ((string.IsNullOrWhiteSpace(artist) || s.Artist == "Unknown artist") && d.Artist != null) s.Artist = d.Artist;
+                        if (string.IsNullOrWhiteSpace(s.Album) && d.Album != null) s.Album = d.Album;
+                        if (s.Year == 0 && d.Year > 0) s.Year = d.Year;
+                    }
                     var p = f.Properties;
                     if (p != null)
                     {

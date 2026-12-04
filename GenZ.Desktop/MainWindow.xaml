@@ -305,7 +305,7 @@
                         <Grid>
                             <StackPanel>
                                 <TextBlock Text="Sound" FontSize="30" FontWeight="Bold" FontFamily="{DynamicResource DisplayFont}" />
-                                <TextBlock Text="JSLW Sound Engine, room, output and a 10-band equalizer – they work only inside GEN-Z." Margin="0,2,0,0" FontSize="13" Foreground="{DynamicResource Text2Brush}" />
+                                <TextBlock Text="JSLW Audio Engine, Audio+, room, output and a 10-band equalizer – they work only inside GEN-Z." Margin="0,2,0,0" FontSize="13" Foreground="{DynamicResource Text2Brush}" />
                             </StackPanel>
                             <CheckBox x:Name="EqOn" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnEqToggle" Unchecked="OnEqToggle" Cursor="Hand">
                                 <CheckBox.Template>

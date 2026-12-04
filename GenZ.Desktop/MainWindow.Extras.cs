@@ -172,7 +172,7 @@ namespace GenZ
             }
         }
 
-        // ================================================================ JSLW Sound Engine (Sound page)
+        // ================================================================ JSLW Audio Engine (Sound page)
         readonly Dictionary<string, Slider> theaterSliders = new Dictionary<string, Slider>();
         bool theaterUpdating;
         Border deviceStrip, npDeviceStrip;
@@ -246,14 +246,14 @@ namespace GenZ
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); head.ColumnDefinitions.Add(new ColumnDefinition());
             head.Children.Add(IconTile("IcEq", 44, true));
             var ht = new StackPanel { Margin = new Thickness(14, 0, 70, 0), VerticalAlignment = VerticalAlignment.Center };
-            ht.Children.Add(new TextBlock { Text = "JSLW Sound Engine", FontSize = 18, FontWeight = FontWeights.Bold });
+            ht.Children.Add(new TextBlock { Text = "JSLW Audio Engine", FontSize = 18, FontWeight = FontWeights.Bold });
             var sub = new TextBlock { Text = "Surround, clear dialogue, room and steady volume – only inside GEN-Z, switched off when you close it.", FontSize = 12, Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap };
             sub.SetResourceReference(TextBlock.ForegroundProperty, "Text2Brush");
             ht.Children.Add(sub);
             Grid.SetColumn(ht, 1); head.Children.Add(ht);
-            var sw = new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = c.TheaterOn, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, ToolTip = "JSLW Sound Engine on / off" };
-            sw.Checked += (s, e) => { c.TheaterOn = true; Settings.Save(); Player.ApplyTheater(); ShowToast("JSLW Sound Engine on · " + Theater.Profiles.First(p => p.Id == c.TheaterProfile).Name); };
-            sw.Unchecked += (s, e) => { c.TheaterOn = false; Settings.Save(); Player.ApplyTheater(); ShowToast("JSLW Sound Engine off"); };
+            var sw = new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = c.TheaterOn, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, ToolTip = "JSLW Audio Engine on / off" };
+            sw.Checked += (s, e) => { c.TheaterOn = true; Settings.Save(); Player.ApplyTheater(); ShowToast("JSLW Audio Engine on · " + Theater.Profiles.First(p => p.Id == c.TheaterProfile).Name); };
+            sw.Unchecked += (s, e) => { c.TheaterOn = false; Settings.Save(); Player.ApplyTheater(); ShowToast("JSLW Audio Engine off"); };
             Grid.SetColumn(sw, 1); head.Children.Add(sw);
             body.Children.Add(head);
 
@@ -266,7 +266,7 @@ namespace GenZ
                 cards.Children.Add(SoundTile(p.Icon, p.Name, p.Blurb, p.Id == c.TheaterProfile, () =>
                 {
                     c.TheaterProfile = prof.Id; c.TheaterOn = true;
-                    Settings.Save(); Player.ApplyTheater(); ShowToast("JSLW Sound Engine · " + prof.Name); BuildTheater();
+                    Settings.Save(); Player.ApplyTheater(); ShowToast("JSLW Audio Engine · " + prof.Name); BuildTheater();
                 }));
             }
             body.Children.Add(cards);
@@ -412,6 +412,7 @@ namespace GenZ
             tb.Children.Add(grid);
             body.Children.Add(tune);
             TheaterPanel.Children.Add(card);
+            TheaterPanel.Children.Add(AudioPlusCard());
             RefreshDevice();
         }
 
@@ -453,6 +454,55 @@ namespace GenZ
         }
 
         string lastEndpoint;
+        TextBlock audioPlusLive;
+
+        /// <summary>JSLW Audio+: quality restore, SoundFit and level matching (JSLW Audio Engine stages).</summary>
+        FrameworkElement AudioPlusCard()
+        {
+            var c = Settings.Current;
+            var card = new Border { CornerRadius = new CornerRadius(18), Padding = new Thickness(20, 18, 20, 18), Margin = new Thickness(0, 14, 0, 0) };
+            card.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+            var body = new StackPanel(); card.Child = body;
+            var head = new Grid();
+            head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); head.ColumnDefinitions.Add(new ColumnDefinition());
+            head.Children.Add(IconTile("IcSpark", 44, true));
+            var ht = new StackPanel { Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            ht.Children.Add(new TextBlock { Text = "JSLW Audio+", FontSize = 18, FontWeight = FontWeights.Bold });
+            audioPlusLive = new TextBlock { FontSize = 12, Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap };
+            audioPlusLive.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+            ht.Children.Add(audioPlusLive);
+            Grid.SetColumn(ht, 1); head.Children.Add(ht);
+            body.Children.Add(head);
+
+            body.Children.Add(Section("Quality", "IcSpark"));
+            body.Children.Add(Toggle("Detail Restore", "Brings back the treble that compressed songs (YouTube, Opus, low-bitrate MP3) lose", c.HqDetail, v => { c.HqDetail = v; AudioPlus.Changed(); }));
+            body.Children.Add(Toggle("Dynamic Restore", "Brings back the punch of loud, squashed masters – gently, at most +4 dB on the beats", c.HqDynamics, v => { c.HqDynamics = v; AudioPlus.Changed(); }));
+            body.Children.Add(Toggle("Level matching", "Keeps every effect at the original's loudness (+1.5 dB) and never lets it clip", c.LevelMatch, v => { c.LevelMatch = v; AudioPlus.Changed(); }));
+
+            body.Children.Add(Section("SoundFit – tune to my ears", "IcHeadphones"));
+            var p = AudioPlus.Profile();
+            var note = new TextBlock { FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8),
+                Text = p == null ? "A short hearing test per ear gives these headphones a correction for your ears – saved per device."
+                    : "Your SoundFit profile for " + AudioPlus.DeviceKey + " is " + (p.On ? "on." : "off.") };
+            note.SetResourceReference(TextBlock.ForegroundProperty, "Text2Brush");
+            body.Children.Add(note);
+            var b = new Button { Content = p == null ? "Start the hearing test" : "Test again / manage", Padding = new Thickness(16, 8, 16, 8), HorizontalAlignment = HorizontalAlignment.Left };
+            b.Click += (s, e) => { var w = new SoundFitWindow(this); w.ShowDialog(); if (w.Changed) { BuildTheater(); ShowSaved("SoundFit saved", "Tuned for " + AudioPlus.DeviceKey); } };
+            body.Children.Add(b);
+            UpdateAudioPlusLive();
+            return card;
+        }
+
+        void UpdateAudioPlusLive()
+        {
+            if (audioPlusLive == null) return;
+            var parts = new List<string>();
+            if (AudioPlus.Active() != null) parts.Add("SoundFit");
+            if (AudioPlus.LiveCutoffHz > 0) parts.Add("Detail ↑" + Math.Round(AudioPlus.LiveCutoffHz / 1000) + " kHz");
+            if (AudioPlus.LiveCrestDb > 0 && Settings.Current.HqDynamics) parts.Add("Dynamics " + Math.Round(AudioPlus.LiveCrestDb) + " dB");
+            if (Settings.Current.LevelMatch) parts.Add("Level " + (AudioPlus.LiveMakeupDb >= 0 ? "+" : "") + AudioPlus.LiveMakeupDb.ToString("0.0") + " dB");
+            audioPlusLive.Text = parts.Count == 0 ? "Quality restore, your ears and steady loudness" : string.Join("  ·  ", parts);
+        }
 
         /// <summary>Reads the output device in the background and fills both strips (Sound page and Now Playing).</summary>
         async void RefreshDevice()
@@ -467,6 +517,7 @@ namespace GenZ
                 listeningLine.Text = "Listening on: " + (i.Name ?? i.Endpoint ?? "this PC") + " (" + kind + ")" + (OutputId() == "auto" ? "" : " · tuned for " + tuned);
             }
             FillStrip(deviceStrip, i, false);
+            UpdateAudioPlusLive();
             if (npDeviceStrip == null && NpInfo != null) { npDeviceStrip = MakeDeviceStrip(true); NpInfo.Children.Add(npDeviceStrip); StartDeviceTimer(); }
             FillStrip(npDeviceStrip, i, true);
         }
@@ -474,7 +525,7 @@ namespace GenZ
         void FillStrip(Border b, AudioDevice.Info i, bool compact)
         {
             if (b == null) return;
-            var key = i.Name + "|" + i.DeviceBattery + "|" + i.PcBattery + "|" + i.Charging + "|" + i.Kind;
+            var key = i.Name + "|" + i.DeviceBattery + "|" + i.PcBattery + "|" + i.Charging + "|" + i.Kind + "|" + i.MixRate + "|" + i.PcMinutesLeft / 10;
             if (b.Tag as string == key && b.Child != null) return;
             b.Tag = key;
             // only for a soundbar, Bluetooth or HDMI device – not the PC's own speakers or sound card
@@ -499,9 +550,40 @@ namespace GenZ
                 else { p.SetResourceReference(Shape.FillProperty, "AccentBrush"); t.SetResourceReference(TextBlock.ForegroundProperty, compact ? "NpText2Brush" : "Text2Brush"); }
                 sp.Children.Add(p); sp.Children.Add(t); stats.Children.Add(sp);
             }
-            Stat("IcBattery", i.DeviceBattery.HasValue ? i.DeviceBattery + "%" : "Battery not reported", i.DeviceBattery.HasValue && i.DeviceBattery <= 15);
-            Stat("IcBtLink", i.Hdmi ? "HDMI" : i.Kind == AudioDevice.Kind.Soundbar ? "Soundbar" : "Connected");
-            if (i.PcBattery >= 0) Stat("IcBattery", "PC " + i.PcBattery + "%" + (i.Charging ? " ⚡" : ""), i.PcBattery <= 15 && !i.Charging);
+            // a battery that shows the real charge: fill follows the level, amber under 30 %, red at 15 %, bolt while charging
+            void Batt(int level, bool charging, string text, bool warn)
+            {
+                var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 12, 0) };
+                var g = new Grid { Width = 20, Height = 11, Margin = new Thickness(0, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center };
+                var body = new Border { Width = 18, HorizontalAlignment = HorizontalAlignment.Left, CornerRadius = new CornerRadius(2.5), BorderThickness = new Thickness(1.4), Padding = new Thickness(1.2) };
+                body.SetResourceReference(Border.BorderBrushProperty, compact ? "NpTextBrush" : "TextBrush");
+                var cap = new Border { Width = 1.8, Height = 5, HorizontalAlignment = HorizontalAlignment.Right, CornerRadius = new CornerRadius(0, 1, 1, 0) };
+                cap.SetResourceReference(Border.BackgroundProperty, compact ? "NpTextBrush" : "TextBrush");
+                if (level >= 0)
+                {
+                    var fill = new Border { HorizontalAlignment = HorizontalAlignment.Left, Width = Math.Max(1.5, 12.8 * Math.Min(100, level) / 100.0), CornerRadius = new CornerRadius(1) };
+                    if (charging) fill.Background = new SolidColorBrush(Color.FromRgb(0x34, 0xC7, 0x59));
+                    else if (level <= 15) fill.Background = new SolidColorBrush(Color.FromRgb(0xFF, 0x45, 0x3A));
+                    else if (level < 30) fill.Background = new SolidColorBrush(Color.FromRgb(0xFF, 0xB0, 0x20));
+                    else fill.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
+                    body.Child = fill;
+                }
+                g.Children.Add(body); g.Children.Add(cap);
+                if (charging) g.Children.Add(new Path { Data = Geometry.Parse("M 11,0 L 6,6 L 9.5,6 L 8,11 L 13.5,4.5 L 10,4.5 Z"), Fill = Brushes.White, Stroke = new SolidColorBrush(Color.FromArgb(0xCC, 0, 0, 0)), StrokeThickness = 0.6 });
+                var t = new TextBlock { Text = text, FontSize = 11.5 };
+                if (warn) t.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x6B, 0x6B));
+                else t.SetResourceReference(TextBlock.ForegroundProperty, compact ? "NpText2Brush" : "Text2Brush");
+                sp.Children.Add(g); sp.Children.Add(t); stats.Children.Add(sp);
+            }
+            Batt(i.DeviceBattery ?? -1, false, i.DeviceBattery.HasValue ? i.DeviceBattery + "%" : "Battery not reported", i.DeviceBattery.HasValue && i.DeviceBattery <= 15);
+            var link = i.Hdmi ? "HDMI" : i.Kind == AudioDevice.Kind.Soundbar ? "Soundbar" : "Connected";
+            if (i.MixRate > 0) link += " · " + (i.MixRate % 1000 == 0 ? (i.MixRate / 1000).ToString() : (i.MixRate / 1000.0).ToString("0.#")) + " kHz · " + i.MixBits + "-bit" + (i.MixFloat ? " float" : "");
+            Stat("IcBtLink", link);
+            if (i.PcBattery >= 0)
+            {
+                var left = i.PcMinutesLeft > 0 ? " · " + (i.PcMinutesLeft >= 60 ? i.PcMinutesLeft / 60 + " h " + i.PcMinutesLeft % 60 + " min" : i.PcMinutesLeft + " min") + " left" : "";
+                Batt(i.PcBattery, i.Charging, "PC " + i.PcBattery + "%" + (i.Charging ? " charging" : left), i.PcBattery <= 15 && !i.Charging);
+            }
             col.Children.Add(stats);
             Grid.SetColumn(col, 1); row.Children.Add(col);
             b.Child = row;
@@ -549,7 +631,7 @@ namespace GenZ
         {
             if (songs.Count == 0) return;
             ShowToast(songs.Count == 1 ? "Searching online for “" + songs[0].Title + "”…" : "Searching online for " + Songs(songs.Count) + "…");
-            int covers = 0, lyrics = 0, done = 0;
+            int covers = 0, lyrics = 0, done = 0, written = 0;
             var albums = new HashSet<string>();
             foreach (var s in songs)
             {
@@ -557,6 +639,13 @@ namespace GenZ
                 {
                     if (albums.Add(s.AlbumKey + "|" + (string.IsNullOrEmpty(s.Album) ? s.Title : "")) && !System.IO.File.Exists(Online.CoverFile(s)))
                         if (await Online.FetchCover(s) != null) { covers++; Covers.Forget(s); }
+                    // by default the cover goes into the song itself (MP3, FLAC, Opus / Ogg, M4A …)
+                    if (Settings.Current.WriteCoversToFiles && System.IO.File.Exists(Online.CoverFile(s)))
+                    {
+                        var file = Online.CoverFile(s); var hiRes = Settings.Current.OnlineHiResCovers;
+                        bool playing = Player.Current != null && string.Equals(Player.Current.Path, s.Path, StringComparison.OrdinalIgnoreCase);
+                        if (playing ? TagWrite.EmbedCover(s, file, hiRes) : await System.Threading.Tasks.Task.Run(() => TagWrite.EmbedCover(s, file, hiRes))) written++;
+                    }
                     if (!System.IO.File.Exists(Online.LyricsFile(s)) && await Online.FetchLyrics(s) != null) lyrics++;
                 }
                 catch { }
@@ -564,7 +653,8 @@ namespace GenZ
                 if (songs.Count > 3) ScanText.Text = $"Online: {done} of {songs.Count} songs · {covers} covers · {lyrics} lyrics";
             }
             UpdateScanText();
-            ShowToast($"Online search done · {covers} new cover{(covers == 1 ? "" : "s")} · {lyrics} lyric{(lyrics == 1 ? "" : "s")}");
+            ShowSaved("Online search done", $"{covers} new cover{(covers == 1 ? "" : "s")} · {lyrics} lyric{(lyrics == 1 ? "" : "s")}" +
+                (written > 0 ? $" · written into {Songs(written)}" : ""), songs.Count == 1 ? songs[0] : null);
             var cur = Player.Current ?? shownSong;
             if (cur != null && songs.Contains(cur)) { LoadNpCover(cur); LoadLyrics(cur); }
             noTransition = true; try { ShowView(view, true); } finally { noTransition = false; }
@@ -577,6 +667,7 @@ namespace GenZ
                 "Off by default. When on, GEN-Z sends only a song's title, artist, album and length to Apple iTunes Search, MusicBrainz / Cover Art Archive and LRCLIB to find covers (up to 1200 × 1200), synced lyrics and track details. Nothing else leaves your PC.");
             host.Children.Add(Toggle("Find missing cover art online", "Downloads a high-quality cover when a song has none", cur.OnlineCovers, v => cur.OnlineCovers = v));
             host.Children.Add(Toggle("Replace small covers with high-quality ones", "Covers under 600 × 600 are upgraded (needs the option above)", cur.OnlineHiResCovers, v => cur.OnlineHiResCovers = v));
+            host.Children.Add(Toggle("Write found covers into the songs", "On by default: the cover goes into the music file itself (MP3, FLAC, Opus / Ogg, M4A), so every app and your phone see it", cur.WriteCoversToFiles, v => cur.WriteCoversToFiles = v));
             host.Children.Add(Toggle("Find lyrics online", "Synced lyrics scroll with the music on Now Playing", cur.OnlineLyrics, v => cur.OnlineLyrics = v));
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
             var all = new Button { Style = (Style)FindResource("PillButton"), Content = "Find covers & lyrics for my whole library" };

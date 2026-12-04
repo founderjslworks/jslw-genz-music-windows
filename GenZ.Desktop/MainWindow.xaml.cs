@@ -1329,9 +1329,18 @@ namespace GenZ
         /// <summary>Hidden folders, Album Flow style and what the sidebar shows.</summary>
         void LibraryPrefs(Settings cur)
         {
-            Section(PrefsPanel, "HIDDEN FOLDERS", "Call recordings and WhatsApp Audio are kept out of your library. Right-click a folder in Folders to hide it too.");
+            var r = Library.LastReport;
+            Section(PrefsPanel, "LIBRARY CHECK", r == null ? "Scanning…" :
+                r.Shown + " songs shown of " + r.Found + " audio files" +
+                (r.Short > 0 ? " · " + r.Short + " shorter than 15 s" : "") +
+                (r.WhatsApp > 0 ? " · " + r.WhatsApp + " WhatsApp Audio" : "") +
+                (r.VoiceNotes > 0 ? " · " + r.VoiceNotes + " voice notes" : "") +
+                (r.Calls > 0 ? " · " + r.Calls + " call recordings" : "") +
+                (r.Mine > 0 ? " · " + r.Mine + " in folders you hid" : ""));
+            Section(PrefsPanel, "HIDDEN FOLDERS", "Call recordings and WhatsApp voice notes are kept out of your library. Right-click a folder in Folders to hide it too.");
             PrefsPanel.Children.Add(Toggle("Hide call recordings", "Folders such as Call recordings or CallRecord", cur.HideCallRecordings, v => { cur.HideCallRecordings = v; Library.Reapply(); }));
-            PrefsPanel.Children.Add(Toggle("Hide WhatsApp Audio", "WhatsApp Audio and voice notes copied from your phone", cur.HideWhatsAppAudio, v => { cur.HideWhatsAppAudio = v; Library.Reapply(); }));
+            PrefsPanel.Children.Add(Toggle("Hide WhatsApp voice notes", "Voice messages copied from your phone (WhatsApp Voice Notes)", cur.HideVoiceNotes, v => { cur.HideVoiceNotes = v; Library.Reapply(); }));
+            PrefsPanel.Children.Add(Toggle("Hide WhatsApp Audio", "Songs and audio files people sent you on WhatsApp – shown unless you hide them", cur.HideWhatsAppAudio, v => { cur.HideWhatsAppAudio = v; Library.Reapply(); }));
             foreach (var dir in cur.HiddenFolders.ToList())
             {
                 var row = new Grid { Margin = new Thickness(0, 4, 0, 4) };

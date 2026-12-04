@@ -22,6 +22,9 @@ namespace GenZ.Core
             public int? DeviceBattery;   // 0..100 when the device reports it
             public int PcBattery = -1;   // -1 = desktop PC / unknown
             public bool Charging;
+            public int MixRate, MixBits, MixChannels;   // the format Windows mixes this output at (shared mode)
+            public bool MixFloat;
+            public int PcMinutesLeft = -1;              // on battery: estimated minutes left
         }
 
         static readonly string[] BarWords = { "bar", "aavante", "theatre", "theater", "home", "tv", "cinema", "hts", "subwoofer", "sound system", "hdmi", "display audio" };
@@ -42,6 +45,17 @@ namespace GenZ.Core
                     // Windows names endpoints "Speakers (Device name)" – the part in brackets is the device's own name
                     int a = i.Endpoint.IndexOf('('), b = i.Endpoint.LastIndexOf(')');
                     i.Name = a >= 0 && b > a ? i.Endpoint.Substring(a + 1, b - a - 1).Trim() : i.Endpoint;
+                    if (battery)
+                        try
+                        {
+                            using (var ac = AudioClient.FromMMDevice(dev))
+                            {
+                                var f = ac.MixFormat;
+                                i.MixRate = f.SampleRate; i.MixBits = f.BitsPerSample; i.MixChannels = f.Channels;
+                                i.MixFloat = f.WaveFormatTag == CSCore.AudioEncoding.IeeeFloat || (f is CSCore.WaveFormatExtensible x && x.SubFormat == CSCore.AudioSubTypes.IeeeFloat);
+                            }
+                        }
+                        catch { }
                 }
             }
             catch { }
@@ -59,6 +73,7 @@ namespace GenZ.Core
                 if ((ps.BatteryChargeStatus & System.Windows.Forms.BatteryChargeStatus.NoSystemBattery) == 0 && ps.BatteryLifePercent <= 1f)
                     i.PcBattery = (int)Math.Round(ps.BatteryLifePercent * 100);
                 i.Charging = ps.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Online;
+                if (!i.Charging && ps.BatteryLifeRemaining > 0) i.PcMinutesLeft = ps.BatteryLifeRemaining / 60;
             }
             catch { }
             return i;

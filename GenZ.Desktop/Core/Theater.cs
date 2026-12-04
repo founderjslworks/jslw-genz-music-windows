@@ -81,6 +81,8 @@ namespace GenZ.Core
         public void Set(TheaterProfile p, bool on, bool headphones, double roomSize = 1, bool soundbar = false)
         {
             width = p.Width; room = p.Room; dialogueDb = p.Dialogue; leveler = p.Leveler; bassDb = p.Bass; trebleDb = p.Treble;
+            // 1.7.0 JSLW tuning (same as Android 1.9.24): clearer vocals, tighter bass, a wider, more open stage
+            dialogueDb += 1.0; bassDb *= bassDb > 0 ? 0.85 : 1.0; width = 1 + (width - 1) * 1.15;
             roomScale = Math.Max(0.3, Math.Min(3.5, roomSize));
             if (soundbar)
             {

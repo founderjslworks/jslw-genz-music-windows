@@ -365,12 +365,14 @@ namespace GenZ.Core
             {
                 source = OggSource.Handles(song.Path) ? new OggSource(song.Path) : CodecFactory.Instance.GetCodec(song.Path);
                 var samples = source.ToSampleSource();
-                eq = Equalizer.Create10BandEqualizer(samples);
+                // JSLW Audio+: Detail / Dynamic Restore and SoundFit first, then your EQ and the Home Theater,
+                // then level matching and the limiter. 32-bit float all the way to the device.
+                var pre = new AudioPlusPre(samples);
+                eq = Equalizer.Create10BandEqualizer(pre);
                 ApplyEq();
-                // 32-bit float all the way to the device; the EQ keeps automatic headroom so boosts never clip.
                 theater = new Theater(eq);
                 ApplyTheater();
-                var wave = theater.ToWaveSource();
+                var wave = new AudioPlusPost(theater, pre.Meter).ToWaveSource();
                 output = CreateOutput();
                 output.Initialize(wave);
                 ApplyVolume();
@@ -448,7 +450,7 @@ namespace GenZ.Core
         }
 
         /// <summary>Call when Windows' default output changed so "Auto-detect" picks it up straight away.</summary>
-        public static void OutputChanged() { detectedAt = DateTime.MinValue; ApplyTheater(); }
+        public static void OutputChanged() { detectedAt = DateTime.MinValue; AudioPlus.DeviceChanged(); AudioPlus.Changed(); ApplyTheater(); }
 
         public static void ApplyEq()
         {

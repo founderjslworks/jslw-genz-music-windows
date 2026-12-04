@@ -72,7 +72,16 @@ namespace GenZ.Core
         public bool TuningOpen { get; set; } = false;
         public string FlowStyle { get; set; } = "theme";             // see Controls.FlowStyles
         public bool HideCallRecordings { get; set; } = true;
-        public bool HideWhatsAppAudio { get; set; } = true;
+        public bool HideWhatsAppAudio { get; set; } = false;           // songs received on WhatsApp – shown (1.7.0)
+        public bool HideVoiceNotes { get; set; } = true;               // WhatsApp voice notes – hidden
+        public bool WhatsAppSplit { get; set; } = false;               // 1.7.0 migration: the old toggle hid both
+
+        // JSLW Audio+ (JSLW Audio Engine stages around the Home Theater)
+        public bool HqDetail { get; set; } = true;                     // Detail Restore: brings back treble lost to compression
+        public bool HqDynamics { get; set; } = true;                   // Dynamic Restore: brings back punch to squashed songs
+        public bool LevelMatch { get; set; } = true;                   // K-weighted level matching + true-peak-safe limiter
+        public Dictionary<string, SoundFitProfile> SoundFit { get; set; } = new Dictionary<string, SoundFitProfile>();
+        public bool WriteCoversToFiles { get; set; } = true;           // covers found online are written into the song
         public List<string> HiddenFolders { get; set; } = new List<string>();
         public List<string> HiddenNav { get; set; } = new List<string>();
 
@@ -132,6 +141,12 @@ namespace GenZ.Core
                 Current.AnimVersion = 2; Current.ListAnimation = "bounce"; Current.Transition = "genz";
                 Current.ScrollAnim = 13; Current.ScrollInterp = 1; Current.ScrollDuration = 380;
             }
+            if (!Current.WhatsAppSplit)
+            {
+                // 1.7.0: "WhatsApp Audio" (songs people send you) and "Voice Notes" are separate; songs are shown
+                Current.WhatsAppSplit = true; Current.HideWhatsAppAudio = false; Current.HideVoiceNotes = true;
+            }
+            if (Current.SoundFit == null) Current.SoundFit = new Dictionary<string, SoundFitProfile>();
             while (Current.EqGains.Count < 10) Current.EqGains.Add(0);
             if (Current.PlayCounts == null) Current.PlayCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             else Current.PlayCounts = new Dictionary<string, int>(Current.PlayCounts, StringComparer.OrdinalIgnoreCase);

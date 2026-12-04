@@ -29,6 +29,20 @@ A portable zip is also available; it runs from any folder without installing.
 
 📘 **User guide:** [GEN-Z Music for Windows – The Complete User Guide (PDF)](docs/GEN-Z-Music-for-Windows-User-Guide.pdf)
 
+## What's new in 1.7.0
+
+- **JSLW Audio Engine** – the Sound page now runs the same engine as GEN-Z for Android (JSLW Audio Engine 0.5.0):
+  - **JSLW Audio+**: **Detail Restore** (brings back the treble that YouTube, Opus and low-bitrate MP3 lose), **Dynamic Restore** (brings back the punch of squashed masters) and **level matching** (K-weighted, +1.5 dB, with a look-ahead limiter at −1 dBFS so nothing clips)
+  - **SoundFit – tune to my ears**: a short hearing test per ear that gives your headphones a gentle correction for your ears, kept per device
+  - Tuned like Android 1.9.24: clearer vocals, tighter bass, a wider and more open stage
+- **Covers go into your songs** – covers found online are written into the music file itself by default (MP3, FLAC, Opus / Ogg, M4A), so your phone and every app see them
+- **YouTube downloads** – the album and year saved in a song's YouTube description fill what its tags miss
+- **A beautiful "Saved" card** – cover, title and a tick that draws itself
+- **Glowing tools** – lyrics and the sleep timer glow in your theme colour while they're on
+- **Playing on** strip – real battery gauges (charging bolt, time left on battery) and the format Windows plays at (e.g. 48 kHz · 32-bit float)
+- **WhatsApp Audio is shown** – songs people send you on WhatsApp are now in your library; voice notes stay hidden (separate switch)
+- **Library check** (Settings) – how many audio files were found, and how many are hidden and why
+
 ## What's new in 1.6.0
 
 - **Sound** (was Equalizer): the GEN-Z Home Theater is now the **JSLW Sound Engine**, the same as on Android
