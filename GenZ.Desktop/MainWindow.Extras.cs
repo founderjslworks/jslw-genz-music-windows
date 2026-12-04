@@ -487,7 +487,7 @@ namespace GenZ
                     : "Your SoundFit profile for " + AudioPlus.DeviceKey + " is " + (p.On ? "on." : "off.") };
             note.SetResourceReference(TextBlock.ForegroundProperty, "Text2Brush");
             body.Children.Add(note);
-            var b = new Button { Content = p == null ? "Start the hearing test" : "Test again / manage", Padding = new Thickness(16, 8, 16, 8), HorizontalAlignment = HorizontalAlignment.Left };
+            var b = new Button { Style = (Style)FindResource("PillButton"), Content = p == null ? "Start the hearing test" : "Test again / manage", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 4) };
             b.Click += (s, e) => { var w = new SoundFitWindow(this); w.ShowDialog(); if (w.Changed) { BuildTheater(); ShowSaved("SoundFit saved", "Tuned for " + AudioPlus.DeviceKey); } };
             body.Children.Add(b);
             UpdateAudioPlusLive();

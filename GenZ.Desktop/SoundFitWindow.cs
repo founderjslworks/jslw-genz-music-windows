@@ -36,11 +36,11 @@ namespace GenZ
             device = AudioPlus.DeviceKey;
             Owner = owner; WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Title = "SoundFit – Tune to my ears";
-            Width = 560; Height = 520; ResizeMode = ResizeMode.NoResize;
+            Width = 580; SizeToContent = SizeToContent.Height; MinHeight = 420; ResizeMode = ResizeMode.NoResize;
             SetResourceReference(BackgroundProperty, "BgBrush");
             SetResourceReference(FontFamilyProperty, "BodyFont");
             try { Icon = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Assets/genz.png")); } catch { }
-            body.Margin = new Thickness(26);
+            body.Margin = new Thickness(28, 24, 28, 24);
             Content = body;
             KeyDown += OnKey;
             Closed += (s, e) => StopTone();
@@ -55,10 +55,29 @@ namespace GenZ
             return tb;
         }
 
+        /// <summary>Gradient icon tile + title + device, like the Sound page cards.</summary>
+        static FrameworkElement Header(string title, string sub)
+        {
+            var g = new Grid { Margin = new Thickness(0, 0, 0, 16) };
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); g.ColumnDefinitions.Add(new ColumnDefinition());
+            var tile = new Border { Width = 48, Height = 48, CornerRadius = new CornerRadius(14) };
+            tile.SetResourceReference(Border.BackgroundProperty, "HeaderBrush");
+            var ic = new System.Windows.Shapes.Path { Stretch = Stretch.Uniform, Margin = new Thickness(11), Fill = Brushes.White };
+            ic.SetResourceReference(System.Windows.Shapes.Path.DataProperty, "IcHeadphones");
+            tile.Child = ic;
+            g.Children.Add(tile);
+            var sp = new StackPanel { Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            var t = Text(title, 22, true); t.Margin = new Thickness(0);
+            var s2 = Text(sub, 13, false, "AccentBrush"); s2.Margin = new Thickness(0, 2, 0, 0);
+            sp.Children.Add(t); sp.Children.Add(s2);
+            Grid.SetColumn(sp, 1); g.Children.Add(sp);
+            return g;
+        }
+
         static Button Btn(string t, RoutedEventHandler click, bool accent = false)
         {
-            var b = new Button { Content = t, Padding = new Thickness(18, 9, 18, 9), Margin = new Thickness(0, 6, 10, 0), MinWidth = 140 };
-            if (accent) { b.SetResourceReference(BackgroundProperty, "AccentBrush"); b.Foreground = Brushes.White; }
+            var b = new Button { Content = t, Margin = new Thickness(0, 6, 10, 0), MinWidth = 150 };
+            b.SetResourceReference(StyleProperty, accent ? "PillButton" : "GhostPill");
             b.Click += click;
             return b;
         }
@@ -66,8 +85,7 @@ namespace GenZ
         void Intro()
         {
             body.Children.Clear();
-            body.Children.Add(Text("Tune to my ears", 22, true));
-            body.Children.Add(Text("Playing on " + device, 13, false, "AccentBrush"));
+            body.Children.Add(Header("Tune to my ears", "Playing on " + device));
             body.Children.Add(Text("SoundFit plays short beeps in each ear, from soft to very quiet. Answer whether you hear them. " +
                 "GEN-Z then shapes the sound for these headphones and your ears – gently: at most +3 dB of bass and +6 dB elsewhere.", 14));
             body.Children.Add(Text("•  Sit somewhere quiet and wear the headphones properly.\n•  Set Windows' volume to about half and keep it there.\n" +
@@ -111,7 +129,7 @@ namespace GenZ
             if (where == null || !body.Children.Contains(where))
             {
                 body.Children.Clear();
-                body.Children.Add(Text("Listen…", 22, true));
+                body.Children.Add(Header("Listen…", "SoundFit · " + device));
                 where = Text("", 15, false, "AccentBrush"); body.Children.Add(where);
                 bar = new ProgressBar { Height = 6, Maximum = test.TotalPoints, Margin = new Thickness(0, 6, 0, 6) };
                 body.Children.Add(bar);
@@ -177,7 +195,7 @@ namespace GenZ
             Save();
             test = null; where = null;
             body.Children.Clear();
-            body.Children.Add(Text("Tuned to your ears ✓", 22, true));
+            body.Children.Add(Header("Tuned to your ears ✓", device));
             body.Children.Add(Text("SoundFit is now on for " + device + ". Play a song you know well – switch it off any time in Sound › SoundFit.", 14));
             body.Children.Add(Btn("Done", (s, e) => Close(), true));
         }
