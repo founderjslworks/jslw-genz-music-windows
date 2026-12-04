@@ -125,6 +125,17 @@ namespace GenZ
                 PageEq.ScrollToVerticalOffset(380); await Task.Delay(900); Snap("equalizer_bands");
                 PageEq.ScrollToVerticalOffset(0);
 
+                // ---- JSLW Audio+ card, SoundFit and the Saved card (1.7.0)
+                audioPlusCardEl?.BringIntoView(); await Task.Delay(1000); Snap("audio_plus");
+                PageEq.ScrollToVerticalOffset(0);
+                try
+                {
+                    var sf = new SoundFitWindow(this); sf.Show(); await Task.Delay(1200);
+                    Save(Render((FrameworkElement)sf.Content, TourScale), "soundfit"); sf.Close();
+                }
+                catch { }
+                if (Player.Current != null) { ShowSaved("Saved · " + Player.Current.Title, "Details and cover written into the song – every app sees them", Player.Current); await Task.Delay(1400); Snap("saved_card"); }
+
                 // ---- themes page
                 Mode("themes", "cards"); await Go(View.Themes, "themes_cards", 1600);
                 Mode("themes", "list"); await Go(View.Themes, "themes_list", 1600);

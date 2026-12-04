@@ -455,6 +455,7 @@ namespace GenZ
 
         string lastEndpoint;
         TextBlock audioPlusLive;
+        FrameworkElement audioPlusCardEl;
 
         /// <summary>JSLW Audio+: quality restore, SoundFit and level matching (JSLW Audio Engine stages).</summary>
         FrameworkElement AudioPlusCard()
@@ -490,6 +491,7 @@ namespace GenZ
             b.Click += (s, e) => { var w = new SoundFitWindow(this); w.ShowDialog(); if (w.Changed) { BuildTheater(); ShowSaved("SoundFit saved", "Tuned for " + AudioPlus.DeviceKey); } };
             body.Children.Add(b);
             UpdateAudioPlusLive();
+            audioPlusCardEl = card;
             return card;
         }
 
