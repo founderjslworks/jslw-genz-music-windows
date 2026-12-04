@@ -135,7 +135,7 @@ public sealed class PeakLimiter
     {
         foreach (float[] d in _delay)
         {
-            Array.Clear(d);
+            Array.Clear(d, 0, d.Length);
         }
         _qHead = _qCount = _pos = 0;
         _t = 0;

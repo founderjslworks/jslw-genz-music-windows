@@ -60,7 +60,7 @@ public sealed class DetailRestore
     public void Reset()
     {
         foreach (var st in _meters) foreach (var m in st) m.Reset();
-        Array.Clear(_energy);
+        Array.Clear(_energy, 0, _energy.Length);
         _src.Reset(); _hp1.Reset(); _hp2.Reset();
         CutoffHz = 0.0; _designedHz = 0.0; _mix = 0.0; _settle = (int)(SampleRate * 0.25);
     }

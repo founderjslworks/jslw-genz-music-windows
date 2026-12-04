@@ -173,7 +173,7 @@ public sealed class BiquadFilter
 
     public void Reset()
     {
-        Array.Clear(_z1);
-        Array.Clear(_z2);
+        Array.Clear(_z1, 0, _z1.Length);
+        Array.Clear(_z2, 0, _z2.Length);
     }
 }
