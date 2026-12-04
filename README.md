@@ -5,7 +5,9 @@ Designed & developed by Partho Ghosh · Made in India with ♥ · [www.jslworks.
 
 The Windows edition of [GEN-Z Music for Android](https://github.com/founderjslworks/jslw-genz-music-player): the same 44 themes, fonts and animations, built natively with WPF.
 
-![GEN-Z Music for Windows](docs/screenshots/songs_covers.jpg)
+![GEN-Z Music for Windows](docs/screenshots/hero.jpg)
+
+![What's new in 1.7.0 – the JSLW Audio Engine on Windows](docs/screenshots/whats_new.jpg)
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23683851.svg)](https://doi.org/10.5281/zenodo.23683851)
 
@@ -96,6 +98,8 @@ On older PCs GEN-Z switches itself to **Light mode** (Settings & About › Perfo
 | ![Album Flow](docs/screenshots/album_flow.jpg) | ![Album Flow – songs](docs/screenshots/album_flow_tracks.jpg) |
 | ![Equalizer and Home Theater](docs/screenshots/equalizer.jpg) | ![Themes](docs/screenshots/themes_cards.jpg) |
 | ![Like celebration](docs/screenshots/like_explosion.jpg) | ![Settings](docs/screenshots/settings.jpg) |
+| ![JSLW Audio+](docs/screenshots/audio_plus.jpg) | ![Saved card](docs/screenshots/saved_card.jpg) |
+| ![Songs with covers](docs/screenshots/songs_covers.jpg) | ![SoundFit – tune to my ears](docs/screenshots/soundfit.jpg) |
 
 ## Keyboard
 
